@@ -1,20 +1,61 @@
 import React, {useEffect, useState, useRef} from 'react';
 import TimezoneSelect from 'react-timezone-select';
 import { DateTime } from 'luxon';
-import isCron from 'cron-validator';
+import {isValidCron} from 'cron-validator';
 
-const API = process.env.REACT_APP_API_URL || 'http://localhost:4000';
+// const API = process.env.REACT_APP_API_URL || 'http://localhost:4000';
+const API = process.env.REACT_APP_API_URL || 'https://legendary-chainsaw-595qvppxpp27xgp-4000.app.github.dev';
 
 function ScheduleRow({row, onChange, onRemove}){
+  // Weekly grid: 7 days x 24 hours
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const statuses = ['awake','working','available','offline'];
+  // If no grid, initialize
+  if (!row.grid) {
+    row.grid = Array(7).fill().map(() => Array(24).fill('offline'));
+  }
+  const handleCellClick = (d, h) => {
+    const nextStatus = statuses[(statuses.indexOf(row.grid[d][h]) + 1) % statuses.length];
+    const newGrid = row.grid.map((day, di) => day.map((hour, hi) => (di === d && hi === h ? nextStatus : hour)));
+    onChange({ ...row, grid: newGrid });
+  };
   return (
-    <div style={{display:'flex',gap:8,alignItems:'center'}}>
-      <input value={row.cron} placeholder="cron" onChange={e=>onChange({...row, cron:e.target.value})} />
-      <select value={row.status} onChange={e=>onChange({...row, status:e.target.value})}>
-        <option value="awake">awake</option>
-        <option value="working">working</option>
-        <option value="available">available</option>
-        <option value="offline">offline</option>
-      </select>
+    <div style={{display:'flex',flexDirection:'column',gap:8}}>
+      <div style={{overflowX:'auto'}}>
+        <table style={{borderCollapse:'collapse'}}>
+          <thead>
+            <tr>
+              <th></th>
+              {Array.from({length:24},(_,h)=>(<th key={h} style={{fontSize:10,padding:2}}>{h}</th>))}
+            </tr>
+          </thead>
+          <tbody>
+            {days.map((day,d)=>(
+              <tr key={day}>
+                <td style={{fontWeight:'bold',fontSize:12}}>{day}</td>
+                {Array.from({length:24},(_,h)=>(
+                  <td
+                    key={h}
+                    onClick={()=>handleCellClick(d,h)}
+                    style={{
+                      cursor:'pointer',
+                      background:{awake:'#ffe',working:'#cfc',available:'#ccf',offline:'#eee'}[row.grid[d][h]],
+                      border:'1px solid #ccc',
+                      width:18,
+                      height:18,
+                      textAlign:'center',
+                      fontSize:10
+                    }}
+                    title={statuses.find(s=>s===row.grid[d][h])}
+                  >
+                    {row.grid[d][h][0].toUpperCase()}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <button onClick={onRemove}>Remove</button>
     </div>
   );
@@ -43,7 +84,7 @@ export default function App(){
     // basic validation
     if(!u.name) return alert('name required');
     for(const s of u.schedules||[]){
-      if(!isCron.isValidCron(s.cron, {seconds:false})){
+      if(!isValidCron(s.cron, {seconds:false})){
         if(!confirm('One of the cron expressions looks invalid. Save anyway?')) return;
       }
     }

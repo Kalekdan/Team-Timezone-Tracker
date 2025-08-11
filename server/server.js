@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
-const { Low, JSONFile } = require('lowdb');
+const { Low } = require('lowdb');
+const { JSONFile } = require('lowdb/node');
 const { nanoid } = require('nanoid');
 const cronParser = require('cron-parser');
 const { DateTime } = require('luxon');
@@ -12,7 +13,7 @@ app.use(express.json());
 
 const file = path.join(__dirname, 'db.json');
 const adapter = new JSONFile(file);
-const db = new Low(adapter);
+const db = new Low(adapter, { users: [] });
 
 async function initDB(){
   await db.read();
